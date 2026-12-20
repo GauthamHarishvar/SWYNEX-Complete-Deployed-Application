@@ -88,23 +88,16 @@ SWYNEX-CampusFix/
 │   ├── public/
 │   ├── src/
 │   │   ├── assets/
-│   │   ├── components/          # Reusable UI & navigation components
-│   │   ├── context/             # Authentication context
-│   │   ├── hooks/               # Custom hooks (e.g., useAuth)
-│   │   ├── layouts/             # Public & Dashboard layouts with responsive sidebar
-│   │   ├── pages/
-│   │   │   ├── auth/            # Landing, Login, Registration pages
-│   │   │   ├── student/         # Student dashboard & placeholder screens
-│   │   │   ├── admin/           # Admin dashboard & placeholder screens
-│   │   │   └── staff/           # Maintenance staff dashboard & placeholder screens
-│   │   ├── routes/              # React Router & ProtectedRoute definitions
-│   │   ├── services/            # Axios client & modular API service wrappers
-│   │   ├── types/               # TypeScript interfaces matching backend schemas
-│   │   ├── utils/               # Formatting & role helpers
-│   │   ├── App.tsx
+│   │   ├── components/          # Sidebar, Header, StatCard, IssueTable, StatusBadge, ConfirmDialog
+│   │   ├── pages/               # Dashboard, Issues, ReportIssue, IssueDetails, EditIssue, About
+│   │   ├── services/            # Axios client (api.ts) & issueService.ts
+│   │   ├── types/               # TypeScript Issue types matching FastAPI models
+│   │   ├── App.tsx              # Layout shell & React Router routes
+│   │   ├── index.css
 │   │   └── main.tsx
 │   ├── index.html
 │   ├── package.json
+│   ├── postcss.config.js
 │   ├── tailwind.config.js
 │   ├── tsconfig.json
 │   ├── vite.config.ts
@@ -201,8 +194,7 @@ The frontend dev server runs at `http://localhost:5173`.
 
 | Variable | Description | Example |
 | --- | --- | --- |
-| `VITE_API_BASE_URL` | Base URL for backend REST API | `http://localhost:8000/api/v1` |
-| `VITE_APP_NAME` | UI brand title | `CampusFix` |
+| `VITE_API_BASE_URL` | Base URL for backend REST API | `http://127.0.0.1:8000/api/v1` |
 
 ---
 
@@ -230,10 +222,62 @@ pytest -v
 
 ---
 
+## Task 3: Frontend Integration
+
+### Frontend Technology Stack
+- **React 18** + **TypeScript**
+- **Vite**
+- **Tailwind CSS**
+- **Axios**
+- **React Router (`react-router-dom`)**
+
+### Frontend Installation & Environment Configuration
+```bash
+cd frontend
+npm install
+cp .env.example .env
+```
+
+`frontend/.env`:
+```env
+VITE_API_BASE_URL=http://127.0.0.1:8000/api/v1
+```
+
+### Running the Complete Application
+
+1. **Start Backend (FastAPI + MongoDB):**
+   ```bash
+   cd backend
+   .\.venv\Scripts\uvicorn.exe app.main:app --reload --port 8000
+   ```
+2. **Start Frontend (Vite):**
+   ```bash
+   cd frontend
+   npm run dev
+   ```
+3. Open **http://localhost:5173** in your browser.
+
+### How Frontend Communicates with Backend
+- `frontend/src/services/api.ts` creates a centralized Axios instance configured with `import.meta.env.VITE_API_BASE_URL` (`http://127.0.0.1:8000/api/v1`).
+- `frontend/src/services/issueService.ts` wraps all backend endpoints:
+  - `GET /api/v1/health` — Backend & MongoDB status on the About page
+  - `GET /api/v1/issues` — Dashboard statistics, recent issues, and paginated/filtered issue table
+  - `GET /api/v1/issues/{issue_id}` — Issue details and edit prefill
+  - `POST /api/v1/issues` — Report Issue form submission
+  - `PATCH /api/v1/issues/{issue_id}` — Edit Issue updates
+  - `DELETE /api/v1/issues/{issue_id}` — Confirmed issue deletion
+- FastAPI CORS middleware allows requests from `http://localhost:5173` and `http://127.0.0.1:5173`.
+
+### Screenshots
+- *(Add screenshots of Dashboard, All Issues, Report Issue, Issue Details, and Edit Issue pages here.)*
+
+---
+
 ## Project Status
 
-- **Task 1 (Completed):** System architecture, MongoDB schema design, REST API specification, frontend wireframes, and starter UI.
+- **Task 1 (Completed):** System architecture, MongoDB schema design, REST API specification, and documentation (`docs/`).
 - **Task 2 (Completed):** Simplified FastAPI + PyMongo backend with Pydantic validation, Issue CRUD endpoints, `/api/v1/health`, and mocked Pytest suite.
+- **Task 3 (Completed):** Functional React + TypeScript + Tailwind CSS dashboard integrated with the FastAPI Issue CRUD API and MongoDB persistence.
 
 ---
 

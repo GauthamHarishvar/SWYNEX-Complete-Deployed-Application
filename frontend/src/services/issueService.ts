@@ -1,22 +1,56 @@
-import { apiClient } from "./apiClient";
-import { IssueItem, IssueStatus, PaginatedResponse } from "../types";
-
-export interface IssueListParams {
-  status?: IssueStatus;
-  priority?: string;
-  search?: string;
-  page?: number;
-  limit?: number;
-}
+import { api } from "./api";
+import {
+  DeleteIssueResponse,
+  HealthResponse,
+  Issue,
+  IssueCreatePayload,
+  IssueListResponse,
+  IssueQueryParams,
+  IssueUpdatePayload,
+} from "../types/issue";
 
 export const issueService = {
-  async listIssues(params: IssueListParams = {}): Promise<PaginatedResponse<IssueItem>> {
-    const { data } = await apiClient.get<PaginatedResponse<IssueItem>>("/issues", { params });
-    return data;
+  async getHealth(): Promise<HealthResponse> {
+    const response = await api.get<HealthResponse>("/health");
+    return response.data;
   },
 
-  async getIssueById(issueId: string): Promise<IssueItem> {
-    const { data } = await apiClient.get<IssueItem>(`/issues/${issueId}`);
-    return data;
+  async getIssues(params: IssueQueryParams = {}): Promise<IssueListResponse> {
+    const queryParams: Record<string, string | number> = {
+      page: params.page ?? 1,
+      limit: params.limit ?? 10,
+    };
+
+    if (params.status) {
+      queryParams.status = params.status;
+    }
+    if (params.category) {
+      queryParams.category = params.category;
+    }
+
+    const response = await api.get<IssueListResponse>("/issues", {
+      params: queryParams,
+    });
+    return response.data;
+  },
+
+  async getIssueById(issueId: string): Promise<Issue> {
+    const response = await api.get<Issue>(`/issues/${issueId}`);
+    return response.data;
+  },
+
+  async createIssue(payload: IssueCreatePayload): Promise<Issue> {
+    const response = await api.post<Issue>("/issues", payload);
+    return response.data;
+  },
+
+  async updateIssue(issueId: string, payload: IssueUpdatePayload): Promise<Issue> {
+    const response = await api.patch<Issue>(`/issues/${issueId}`, payload);
+    return response.data;
+  },
+
+  async deleteIssue(issueId: string): Promise<DeleteIssueResponse> {
+    const response = await api.delete<DeleteIssueResponse>(`/issues/${issueId}`);
+    return response.data;
   },
 };
