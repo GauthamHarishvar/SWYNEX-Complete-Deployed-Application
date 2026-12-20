@@ -1,44 +1,40 @@
 # CampusFix — Smart Campus Issue Reporting and Resolution Platform
 
-> **SWYNEX Technologies Full Stack Development Internship — Task 1: Project Architecture & Starter Repository**
+> **SWYNEX Technologies Full Stack Development Internship (Tasks 1–4)**
 
-CampusFix is a centralized campus maintenance and issue management platform that enables students to report infrastructure or facility problems across a college campus and allows administrators and maintenance staff to triage, assign, track, and resolve those issues through a structured, auditable workflow.
+CampusFix is a full-stack web application that enables students and campus staff to report infrastructure and facility maintenance problems, track issue statuses, update assignments, and manage resolutions through a centralized dashboard backed by FastAPI and MongoDB.
 
 ---
 
 ## Problem Statement
 
-Campus maintenance workflows in educational institutions commonly suffer from fragmented reporting and poor visibility:
+Campus maintenance reporting in colleges often relies on scattered emails, verbal complaints, or paper logbooks. This leads to:
 
-- **Scattered reporting channels:** Students report broken equipment, plumbing leaks, electrical hazards, or classroom issues via emails, paper slips, or ad-hoc messages.
-- **No central administrative oversight:** Facilities administrators lack a single dashboard to monitor incoming requests, prioritize urgent issues, or prevent duplicate work.
-- **Unstructured staff dispatch:** Maintenance technicians receive incomplete instructions without clear ownership, location metadata, or supporting photos.
-- **Zero status transparency:** Students have no reliable way to track whether a complaint was acknowledged, assigned, or resolved.
-- **Missing historical records:** Institutions lack an audit trail of resolution times, recurring campus hotspots, and post-resolution feedback.
+- No single portal for reporting electrical, plumbing, classroom, or hostel issues.
+- Limited visibility into whether a reported problem has been reviewed, assigned, or resolved.
+- Unorganized maintenance tracking without consistent priority levels or status updates.
+- Lack of persistent records of campus maintenance requests.
 
 ---
 
 ## Proposed Solution
 
-CampusFix replaces ad-hoc communication with a conventional, role-based full-stack web platform:
+CampusFix provides a clean, centralized web dashboard connected to a REST API and MongoDB database:
 
-1. **Structured Complaint Intake:** Students submit categorized, location-tagged issues with descriptions, image attachments, and an automatically generated human-readable tracking number (e.g., `CF-2026-0001`).
-2. **Enforced Status Workflow:** Every issue follows a deterministic lifecycle (`SUBMITTED → ACKNOWLEDGED → ASSIGNED → IN_PROGRESS → RESOLVED → CLOSED`, plus `REJECTED`), with role-restricted transitions.
-3. **Role-Based Access Control (RBAC):** Dedicated experiences and API permissions for **Students**, **Administrators**, and **Maintenance Staff**.
-4. **In-App Notifications & Audit Trail:** Automated in-app notifications on key events alongside immutable audit logs and assignment records.
-5. **Operational Analytics:** Aggregated metrics by status, category, location, and resolution times to guide campus resource allocation.
+- Students and staff can submit maintenance issues with standardized categories, priorities, and locations.
+- Each issue automatically receives a unique tracking number (for example, `CF-2026-2EE4C6`) and starts with status `Submitted`.
+- Administrators or staff can search, filter, inspect, update statuses (`Submitted` → `Acknowledged` → `Assigned` → `In Progress` → `Resolved` → `Closed` / `Rejected`), assign technicians, and delete resolved or invalid records.
 
 ---
 
 ## Key Features
 
-- **Authentication & Authorization:** Registration, login, bcrypt password hashing, JWT bearer authentication, and role-based endpoint guards.
-- **Issue Reporting & Media Attachments:** Multi-field complaint submission with category/location selection and validated image upload support.
-- **Issue Triage & Staff Assignment:** Filtering, search, priority management (`LOW`, `MEDIUM`, `HIGH`, `CRITICAL`), and tracked staff assignments.
-- **Workflow State Machine:** Role-validated transitions with transition history recorded in `audit_logs`.
-- **In-App Notifications:** Role-targeted alerts stored in MongoDB for new submissions, assignments, and status updates.
-- **Analytics Dashboard:** Aggregated KPIs and Recharts visualizations for administrators.
-- **Feedback & Resolution Notes:** Technician resolution summaries and student post-resolution ratings/comments.
+- **Dashboard Overview:** Live summary counts (`Total Issues`, `Submitted Issues`, `In Progress`, `Resolved Issues`) and a recent issues table fetched from MongoDB.
+- **Issue Reporting Form:** Client-side and Pydantic backend validation for title, description, category, location, reporter name, and priority.
+- **Issue Management:** Paginated table with search by title or issue number, status/category filters, and edit/delete actions.
+- **Issue Details & Editing:** Dedicated detail view, read-only auto-generated metadata (`_id`, `issue_number`, `created_at`, `reported_by`), editable fields via `PATCH`, and confirmation modal before deletion.
+- **Health Monitoring:** `GET /api/v1/health` reports API and MongoDB connectivity on the About page and for deployment health checks.
+- **Interactive API Docs:** Built-in Swagger UI and ReDoc generated by FastAPI.
 
 ---
 
@@ -46,24 +42,28 @@ CampusFix replaces ad-hoc communication with a conventional, role-based full-sta
 
 | Layer | Technologies |
 | --- | --- |
-| **Frontend** | React.js, TypeScript, Vite, Tailwind CSS, React Router, Axios, Recharts |
-| **Backend** | Python, FastAPI, Pydantic, PyMongo, PyJWT / python-jose, Passlib (bcrypt) |
-| **Database** | MongoDB |
-| **Tooling & Docs** | Git, GitHub, VS Code, Postman, OpenAPI / Swagger UI |
+| **Frontend** | React 18, TypeScript, Vite, Tailwind CSS, Axios, React Router |
+| **Backend** | Python, FastAPI, Pydantic, PyMongo, Uvicorn, Pytest, HTTPX |
+| **Database** | MongoDB (Local MongoDB / MongoDB Atlas) |
+| **Deployment** | Vercel (Frontend), Render (Backend), MongoDB Atlas (Database) |
 
 ---
 
-## Architecture Overview
+## System Architecture Overview
 
-CampusFix follows a **5-layer modular architecture**:
+```text
+React + TypeScript SPA (Vercel / Vite)
+        │
+        │  HTTPS / JSON (Axios via VITE_API_BASE_URL)
+        ▼
+FastAPI REST API (Render / Uvicorn)
+        │  Pydantic Validation + CORS Middleware
+        ▼
+MongoDB Database (MongoDB Atlas / Local MongoDB)
+        └─ Database: campusfix | Collection: issues
+```
 
-1. **Presentation Layer (React + TypeScript + Vite):** Role-aware SPA with protected routing, AuthContext state management, Axios HTTP client with JWT interceptors, and Tailwind CSS UI.
-2. **API Layer (FastAPI):** Versioned REST routes (`/api/v1`), Pydantic request/response validation, JWT dependencies, RBAC enforcement, and centralized exception handling.
-3. **Business Logic Layer (Services):** Encapsulates workflow state transitions, assignment orchestration, notification generation, audit logging, and analytics aggregation.
-4. **Data Access Layer (Repositories):** PyMongo repository classes isolating MongoDB queries, ObjectId conversion, pagination, and projections.
-5. **Database Layer (MongoDB):** Eight document collections (`users`, `issues`, `categories`, `locations`, `assignments`, `notifications`, `feedback`, `audit_logs`) linked via `ObjectId` references and backed by targeted indexes.
-
-See [docs/02-system-architecture.md](docs/02-system-architecture.md) for architecture diagrams and detailed data flows.
+Detailed architecture, database design, API contracts, workflows, and security documentation from Task 1 are preserved in [`docs/`](docs/).
 
 ---
 
@@ -74,42 +74,37 @@ SWYNEX-CampusFix/
 ├── backend/
 │   ├── app/
 │   │   ├── models/
-│   │   │   └── issue.py         # Pydantic models & validation rules
+│   │   │   └── issue.py         # Pydantic request/response schemas & enums
 │   │   ├── routes/
 │   │   │   └── issues.py        # Issue CRUD REST endpoints
-│   │   ├── database.py          # PyMongo client & MongoDB connection helpers
-│   │   └── main.py              # FastAPI entry point & health check route
+│   │   ├── database.py          # PyMongo client & MongoDB connection check
+│   │   └── main.py              # FastAPI app, CORS config, health endpoint
 │   ├── tests/
-│   │   └── test_issues.py       # Pytest CRUD & validation tests (mocked DB)
-│   ├── requirements.txt
+│   │   └── test_issues.py       # Pytest API, validation, and CORS tests
 │   ├── .env.example
-│   └── README.md
+│   ├── README.md
+│   └── requirements.txt
 ├── frontend/
 │   ├── public/
+│   │   └── favicon.svg
 │   ├── src/
-│   │   ├── assets/
 │   │   ├── components/          # Sidebar, Header, StatCard, IssueTable, StatusBadge, ConfirmDialog
 │   │   ├── pages/               # Dashboard, Issues, ReportIssue, IssueDetails, EditIssue, About
 │   │   ├── services/            # Axios client (api.ts) & issueService.ts
-│   │   ├── types/               # TypeScript Issue types matching FastAPI models
+│   │   ├── types/               # TypeScript Issue types matching backend schemas
 │   │   ├── App.tsx              # Layout shell & React Router routes
 │   │   ├── index.css
 │   │   └── main.tsx
+│   ├── .env.example
 │   ├── index.html
 │   ├── package.json
 │   ├── postcss.config.js
 │   ├── tailwind.config.js
 │   ├── tsconfig.json
-│   ├── vite.config.ts
-│   └── .env.example
-├── docs/
-│   ├── 01-project-overview.md
-│   ├── 02-system-architecture.md
-│   ├── 03-database-design.md
-│   ├── 04-api-documentation.md
-│   ├── 05-frontend-architecture.md
-│   ├── 06-user-workflows.md
-│   └── 07-security-and-scalability.md
+│   ├── vercel.json              # Vercel SPA fallback rewrite rule
+│   └── vite.config.ts
+├── docs/                        # Architecture & design specifications
+├── screenshots/                 # Application screenshots directory
 ├── .gitignore
 ├── LICENSE
 └── README.md
@@ -117,36 +112,24 @@ SWYNEX-CampusFix/
 
 ---
 
-## Documentation Index
+## MongoDB Setup
 
-| Document | Description |
-| --- | --- |
-| [01-project-overview.md](docs/01-project-overview.md) | Problem context, scope, user roles, and functional/non-functional requirements |
-| [02-system-architecture.md](docs/02-system-architecture.md) | 5-layer architecture, Mermaid diagrams, auth/RBAC flow, and error handling |
-| [03-database-design.md](docs/03-database-design.md) | MongoDB collection schemas, Extended JSON samples, indexes, and ER diagram |
-| [04-api-documentation.md](docs/04-api-documentation.md) | Complete REST API contract, RBAC rules, pagination, and status codes |
-| [05-frontend-architecture.md](docs/05-frontend-architecture.md) | Screen inventory, component tree, routing, wireframes, and state design |
-| [06-user-workflows.md](docs/06-user-workflows.md) | End-to-end role journeys and status transition state machine |
-| [07-security-and-scalability.md](docs/07-security-and-scalability.md) | Security controls, upload validation, auditability, and scaling roadmap |
+CampusFix works with either a **local MongoDB** installation or **MongoDB Atlas**.
+
+### Option A: Local MongoDB
+1. Install and start MongoDB Community Server locally on port `27017`.
+2. Use `MONGODB_URI=mongodb://localhost:27017` and `DATABASE_NAME=campusfix`.
+
+### Option B: MongoDB Atlas (Recommended for Deployment)
+1. Sign in to [MongoDB Atlas](https://www.mongodb.com/atlas) and create a free **M0 Cluster**.
+2. **Configure Database Access:** Go to **Database Access** → **Add New Database User**, create a username and strong password with **Read and write to any database** privileges.
+3. **Configure Network Access:** Go to **Network Access** → **Add IP Address** → allow your local IP (or `0.0.0.0/0` for Render cloud deployment).
+4. **Get Connection String:** Go to **Database** → **Connect** → **Drivers** (Python) and copy your `mongodb+srv://...` URI, replacing `<username>` and `<password>` with your database user credentials.
+5. Add the connection string as `MONGODB_URI` in `backend/.env` (locally) or in Render's Environment Variables.
 
 ---
 
-## Installation & Local Setup
-
-### Prerequisites
-
-- **Python** 3.11+
-- **Node.js** 18+ and **npm**
-- **MongoDB** 6.0+ (local instance or MongoDB Atlas connection string)
-
-### 1. Clone the Repository
-
-```bash
-git clone <repository-url>
-cd SWYNEX-CampusFix
-```
-
-### 2. Backend Setup
+## Backend Installation
 
 ```bash
 cd backend
@@ -159,145 +142,153 @@ source .venv/bin/activate
 
 pip install -r requirements.txt
 cp .env.example .env
-# Edit .env with your MongoDB URI and a strong JWT_SECRET_KEY
-
-uvicorn app.main:app --reload --port 8000
 ```
 
-> **Note:** On Windows PowerShell, use `Copy-Item .env.example .env`. Ensure MongoDB is running before calling endpoints that persist or query data.
-
-### 3. Frontend Setup
-
-```bash
-cd frontend
-npm install
-cp .env.example .env
-# Verify VITE_API_BASE_URL matches your running backend (default: http://localhost:8000/api/v1)
-
-npm run dev
-```
-
-The frontend dev server runs at `http://localhost:5173`.
+*(On Windows PowerShell, use `Copy-Item .env.example .env`.)*
 
 ---
 
-## Environment Variables
+## Frontend Installation
 
-### Backend (`backend/.env.example`)
-
-| Variable | Description | Example |
-| --- | --- | --- |
-| `MONGODB_URI` | Local MongoDB or MongoDB Atlas connection string | `mongodb://localhost:27017` |
-| `DATABASE_NAME` | Target MongoDB database name | `campusfix` |
-
-### Frontend (`frontend/.env.example`)
-
-| Variable | Description | Example |
-| --- | --- | --- |
-| `VITE_API_BASE_URL` | Base URL for backend REST API | `http://127.0.0.1:8000/api/v1` |
-
----
-
-## API Documentation & Endpoints (Task 2)
-
-Once the FastAPI backend is running (`http://127.0.0.1:8000`), interactive OpenAPI documentation is available at:
-
-- **Swagger UI:** http://127.0.0.1:8000/docs
-- **ReDoc:** http://127.0.0.1:8000/redoc
-
-Implemented backend endpoints:
-- `GET /api/v1/health` — API and MongoDB connectivity check
-- `POST /api/v1/issues` — Create a new issue
-- `GET /api/v1/issues` — List issues with pagination and `status`/`category` filters
-- `GET /api/v1/issues/{issue_id}` — Retrieve issue by ObjectId
-- `PATCH /api/v1/issues/{issue_id}` — Update editable issue fields
-- `DELETE /api/v1/issues/{issue_id}` — Delete an issue
-
-Run backend tests with:
-
-```bash
-cd backend
-pytest -v
-```
-
----
-
-## Task 3: Frontend Integration
-
-### Frontend Technology Stack
-- **React 18** + **TypeScript**
-- **Vite**
-- **Tailwind CSS**
-- **Axios**
-- **React Router (`react-router-dom`)**
-
-### Frontend Installation & Environment Configuration
 ```bash
 cd frontend
 npm install
 cp .env.example .env
 ```
 
-`frontend/.env`:
-```env
-VITE_API_BASE_URL=http://127.0.0.1:8000/api/v1
-```
+---
 
-### Running the Complete Application
+## Environment Variable Configuration
 
-1. **Start Backend (FastAPI + MongoDB):**
+### Backend (`backend/.env`)
+
+| Variable | Description | Example |
+| --- | --- | --- |
+| `MONGODB_URI` | Local MongoDB or MongoDB Atlas URI | `mongodb://localhost:27017` |
+| `DATABASE_NAME` | MongoDB database name | `campusfix` |
+| `JWT_SECRET_KEY` | Placeholder secret for future auth expansion | `replace-with-random-secret` |
+| `CORS_ORIGINS` | Comma-separated allowed frontend origins | `http://localhost:5173,https://your-app.vercel.app` |
+| `CORS_ORIGIN_REGEX` | Optional regex for Vercel preview URLs | `https://.*\.vercel\.app` |
+
+### Frontend (`frontend/.env`)
+
+| Variable | Description | Example |
+| --- | --- | --- |
+| `VITE_API_BASE_URL` | Base URL of the FastAPI `/api/v1` endpoints | `http://127.0.0.1:8000/api/v1` (local) or `https://your-backend-url.onrender.com/api/v1` (deployed) |
+
+> Never commit `.env` files to Git. Only `.env.example` placeholder templates are tracked.
+
+---
+
+## Running Locally
+
+1. **Start the Backend:**
    ```bash
    cd backend
    .\.venv\Scripts\uvicorn.exe app.main:app --reload --port 8000
    ```
-2. **Start Frontend (Vite):**
+2. **Start the Frontend (in a new terminal):**
    ```bash
    cd frontend
-   npm run dev
+   npm run dev -- --port 5173
    ```
-3. Open **http://localhost:5173** in your browser.
-
-### How Frontend Communicates with Backend
-- `frontend/src/services/api.ts` creates a centralized Axios instance configured with `import.meta.env.VITE_API_BASE_URL` (`http://127.0.0.1:8000/api/v1`).
-- `frontend/src/services/issueService.ts` wraps all backend endpoints:
-  - `GET /api/v1/health` — Backend & MongoDB status on the About page
-  - `GET /api/v1/issues` — Dashboard statistics, recent issues, and paginated/filtered issue table
-  - `GET /api/v1/issues/{issue_id}` — Issue details and edit prefill
-  - `POST /api/v1/issues` — Report Issue form submission
-  - `PATCH /api/v1/issues/{issue_id}` — Edit Issue updates
-  - `DELETE /api/v1/issues/{issue_id}` — Confirmed issue deletion
-- FastAPI CORS middleware allows requests from `http://localhost:5173` and `http://127.0.0.1:5173`.
-
-### Screenshots
-- *(Add screenshots of Dashboard, All Issues, Report Issue, Issue Details, and Edit Issue pages here.)*
+3. **Open the App:** Visit **http://localhost:5173** in your browser.
+4. **Run Backend Tests:**
+   ```bash
+   cd backend
+   .\.venv\Scripts\pytest.exe -v
+   ```
+5. **Build Frontend for Production:**
+   ```bash
+   cd frontend
+   npm run build
+   ```
 
 ---
 
-## Project Status
+## API Endpoint Overview
 
-- **Task 1 (Completed):** System architecture, MongoDB schema design, REST API specification, and documentation (`docs/`).
-- **Task 2 (Completed):** Simplified FastAPI + PyMongo backend with Pydantic validation, Issue CRUD endpoints, `/api/v1/health`, and mocked Pytest suite.
-- **Task 3 (Completed):** Functional React + TypeScript + Tailwind CSS dashboard integrated with the FastAPI Issue CRUD API and MongoDB persistence.
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/api/v1/health` | Check API status and MongoDB connectivity |
+| `POST` | `/api/v1/issues` | Create a new campus issue |
+| `GET` | `/api/v1/issues` | List issues with pagination (`page`, `limit`) and `status` / `category` filters |
+| `GET` | `/api/v1/issues/{issue_id}` | Retrieve a single issue by MongoDB `ObjectId` |
+| `PATCH` | `/api/v1/issues/{issue_id}` | Update editable issue fields |
+| `DELETE` | `/api/v1/issues/{issue_id}` | Delete an issue by `ObjectId` |
 
 ---
 
-## Development Roadmap
+## Swagger Documentation Access
 
-- **Task 1 (Current):** System architecture, MongoDB schema design, REST API contract, frontend wireframes, and starter repository.
-- **Task 2:** Authentication, user management, categories, and locations implementation with MongoDB repositories.
-- **Task 3:** Issue reporting, image upload handling, staff assignment workflow, and status transition enforcement.
-- **Task 4:** In-app notifications, audit log viewer, student feedback, and Recharts analytics integration.
-- **Task 5:** End-to-end integration testing, containerization, and deployment readiness.
+With the backend running locally, interactive OpenAPI documentation is available at:
+
+- **Swagger UI:** http://127.0.0.1:8000/docs
+- **ReDoc:** http://127.0.0.1:8000/redoc
+
+---
+
+## Screenshots
+
+Place captured application screenshots inside [`screenshots/`](screenshots/) using these filenames:
+
+- **Dashboard:** `screenshots/dashboard.png` *(placeholder — capture and add image)*
+- **Issue Reporting Page:** `screenshots/report-issue.png` *(placeholder — capture and add image)*
+- **Issue Management Page:** `screenshots/issue-management.png` *(placeholder — capture and add image)*
+- **Issue Details Page:** `screenshots/issue-details.png` *(placeholder — capture and add image)*
+- **Swagger API Documentation:** `screenshots/swagger-docs.png` *(placeholder — capture and add image)*
+
+---
+
+## Deployment Instructions
+
+### 1. Deploy Backend on Render
+1. Push this repository to GitHub.
+2. In [Render](https://render.com), click **New +** → **Web Service** and connect your GitHub repository.
+3. Configure the service settings:
+   - **Root Directory:** `backend`
+   - **Runtime:** `Python 3`
+   - **Build Command:** `pip install -r requirements.txt`
+   - **Start Command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+   - **Health Check Path:** `/api/v1/health`
+4. Add **Environment Variables**:
+   - `MONGODB_URI` = `<your MongoDB Atlas connection string>`
+   - `DATABASE_NAME` = `campusfix`
+   - `JWT_SECRET_KEY` = `<your random secret>`
+   - `CORS_ORIGINS` = `https://<your-vercel-app>.vercel.app`
+5. Deploy and verify `https://<your-render-service>.onrender.com/api/v1/health` returns `{"status":"ok","database":"connected"}`.
+
+### 2. Deploy Frontend on Vercel
+1. In [Vercel](https://vercel.com), click **Add New...** → **Project** and import your GitHub repository.
+2. Configure the project settings:
+   - **Framework Preset:** `Vite`
+   - **Root Directory:** `frontend`
+   - **Build Command:** `npm run build`
+   - **Output Directory:** `dist`
+3. Add **Environment Variable**:
+   - `VITE_API_BASE_URL` = `https://<your-render-service>.onrender.com/api/v1`
+4. Click **Deploy**. Client-side routes (`/issues`, `/report`, `/issues/:id`, `/about`) are handled on refresh by [`frontend/vercel.json`](frontend/vercel.json).
+5. After deployment, update `CORS_ORIGINS` on Render to your exact Vercel URL and redeploy if using a custom domain.
+
+---
+
+## Links
+
+- **Live Application URL:** *Pending manual deployment on Vercel (`https://<your-vercel-app>.vercel.app`)*
+- **Backend API URL:** *Pending manual deployment on Render (`https://<your-render-service>.onrender.com/api/v1`)*
+- **GitHub Repository:** https://github.com/GauthamHarishvar/SWYNEX-Backend-API-and-Database
+
+---
 
 ## Future Enhancements
 
-- Email and push notification delivery channels alongside in-app alerts.
-- QR code asset/room tagging to prefill issue locations on mobile browsers.
-- SLA breach timers and escalation rules for `CRITICAL` and `HIGH` priority issues.
-- Exportable monthly maintenance compliance reports (CSV/PDF).
+- JWT user authentication and role-based access control (`Student`, `Administrator`, `Maintenance Staff`).
+- Image attachment uploads for reported issues.
+- In-app notifications and audit trail history.
+- Operational analytics charts for maintenance resolution times.
 
 ---
 
 ## Contributors
 
-- **[Intern Name]** — Full Stack Development Intern, SWYNEX Technologies *(Placeholder — update with actual contributor details)*
+- **GauthamHarishvar** — Full Stack Development Intern, SWYNEX Technologies

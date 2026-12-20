@@ -226,3 +226,22 @@ def test_invalid_object_id():
     assert response.status_code == 400
     assert response.json()["detail"] == "Invalid issue ID format"
     app.dependency_overrides.clear()
+
+
+def test_cors_allows_local_and_vercel_origins():
+    client, _ = make_client()
+    with patch("app.main.check_database_connection", return_value=True):
+        local_res = client.get(
+            "/api/v1/health",
+            headers={"Origin": "http://localhost:5173"},
+        )
+        vercel_res = client.get(
+            "/api/v1/health",
+            headers={"Origin": "https://campusfix-demo.vercel.app"},
+        )
+    assert local_res.headers.get("access-control-allow-origin") == "http://localhost:5173"
+    assert (
+        vercel_res.headers.get("access-control-allow-origin")
+        == "https://campusfix-demo.vercel.app"
+    )
+    app.dependency_overrides.clear()
